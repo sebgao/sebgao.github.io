@@ -356,14 +356,14 @@ var PR=win['PR']={'createSimpleLexer':createSimpleLexer,'registerLangHandler':re
   // <head> stuff
   //
 
-  // Use <meta> viewport so that Bootstrap is actually responsive on mobile
-  var metaEl = document.createElement('meta');
-  metaEl.name = 'viewport';
-  metaEl.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0';
-  if (document.head.firstChild)
+  // Pages can declare the viewport and render-blocking styles in their head.
+  var staticLayout = document.currentScript && document.currentScript.hasAttribute('data-static-layout');
+  if (!staticLayout) {
+    var metaEl = document.createElement('meta');
+    metaEl.name = 'viewport';
+    metaEl.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0';
     document.head.insertBefore(metaEl, document.head.firstChild);
-  else
-    document.head.appendChild(metaEl);
+  }
 
   // Get origin of script
   var origin = '';
@@ -409,21 +409,14 @@ var PR=win['PR']={'createSimpleLexer':createSimpleLexer,'registerLangHandler':re
 
   console.log("[strapdown.js] [INFO] Parser and lexer well imported. Origin = " + origin + "\n Theme = " + theme);
 
-  // Stylesheets (around 128164 bytes in total, 128 Ko)
-  var linkEl = document.createElement('link');
-  linkEl.rel = 'stylesheet';
-  linkEl.href = originBase + '/themes/'+theme+'.min.css';
-  document.head.appendChild(linkEl);
-
-  var linkEl = document.createElement('link');
-  linkEl.rel = 'stylesheet';
-  linkEl.href = originBase + '/strapdown.css';
-  document.head.appendChild(linkEl);
-
-  var linkEl = document.createElement('link');
-  linkEl.rel = 'stylesheet';
-  linkEl.href = originBase + '/themes/bootstrap-responsive.min.css';
-  document.head.appendChild(linkEl);
+  if (!staticLayout) {
+    ['/themes/' + theme + '.min.css', '/strapdown.css', '/themes/bootstrap-responsive.min.css'].forEach(function(path) {
+      var linkEl = document.createElement('link');
+      linkEl.rel = 'stylesheet';
+      linkEl.href = originBase + path;
+      document.head.appendChild(linkEl);
+    });
+  }
 
   // Favicon (730 bytes for 'favicon.png')
   if (queryOrigin['keepicon']) {

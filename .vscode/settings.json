@@ -1,6 +1,6 @@
 {
     "html.format.enable": false,
-    "workbench.colorTheme": "Claude Dark Theme",
+    "workbench.colorTheme": "GitHub Light Default",
     "liveServer.settings.port": 5501,
     "editor.formatOnSave": false,
     "makefile.configureOnOpen": false
