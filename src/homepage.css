@@ -90,13 +90,10 @@ a:hover {
 }
 
 .scroll-wheel-content {
-  position: sticky;
-  top: 0;
-  height: 0;
-}
-
-.scroll-wheel-spacer {
-  pointer-events: none;
+  position: relative;
+  display: flow-root;
+  padding-block: var(--wheel-start, 0px) var(--wheel-end, 0px);
+  overflow: clip;
 }
 
 .scroll-wheel.is-enhanced::-webkit-scrollbar {
@@ -179,13 +176,8 @@ a:hover {
     display: none;
   }
   .scroll-wheel-content {
-    position: static;
-    height: auto;
-    translate: none !important;
-  }
-
-  .scroll-wheel-spacer {
-    display: none;
+    padding: 0;
+    overflow: visible;
   }
 
   .scroll-wheel.is-enhanced {

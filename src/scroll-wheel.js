@@ -26,12 +26,15 @@
     const content = document.createElement("div");
     content.className = "scroll-wheel-content";
     content.append(...items);
-    const spacer = document.createElement("div");
-    spacer.className = "scroll-wheel-spacer";
-    spacer.setAttribute("aria-hidden", "true");
-    wheel.append(content, spacer);
+    wheel.append(content);
     let frame = 0;
     let scrollRange = 0;
+    let viewportHeight = 0;
+    let leadingSpace = 0;
+    let trailingSpace = 0;
+    let centers = [];
+    let lastTrim = -1;
+    let lastTrimEnd = -1;
     let settleTimer;
     let settleFrame = 0;
     let settling = false;
@@ -40,38 +43,26 @@
     function render() {
       frame = 0;
       // Collapse unused space at both ends without changing scroll geometry.
-      const leadingSpace = parseFloat(wheel.style.getPropertyValue("--wheel-start")) || 0;
-      const trailingSpace = parseFloat(wheel.style.getPropertyValue("--wheel-end")) || 0;
-      const radius = wheel.clientHeight / 2;
-      const centers = items.map((item) =>
-        leadingSpace + item.offsetTop + item.offsetHeight / 2 - radius);
-      let visualScroll = wheel.scrollTop;
-      if (!reducedMotion.matches) {
-        const next = centers.findIndex((center) => center > visualScroll);
-        if (next > 0) {
-          const start = centers[next - 1];
-          const spacing = centers[next] - start;
-          const phase = (visualScroll - start) / spacing;
-          // Slow near each mark, then release. This mapping stays monotonic
-          // and never feeds animation offsets back into native scrollTop.
-          const pull = Math.min(14, spacing * 0.8 / (2 * Math.PI));
-          visualScroll -= pull * Math.sin(phase * 2 * Math.PI);
-        }
-      }
-      const trim = Math.max(0, leadingSpace - visualScroll);
-      const remaining = Math.max(0, scrollRange - visualScroll);
+      // Read scroll position before any writes. Item geometry is cached on resize.
+      const scrollTop = wheel.scrollTop;
+      const radius = viewportHeight / 2;
+      const trim = Math.max(0, leadingSpace - scrollTop);
+      const remaining = Math.max(0, scrollRange - scrollTop);
       const trimEnd = Math.max(0, trailingSpace - remaining);
-      // Measure layout positions, not the transformed visual bounds.
-      const positions = centers.map((center) => (center - visualScroll) / radius);
-      // The sticky text layer is not moved by asynchronous native scrolling.
-      // Apply its position and the edge trims together in this animation frame.
-      content.style.translate = `0 ${leadingSpace - visualScroll}px`;
-      shell.style.setProperty("--wheel-trim", `${trim}px`);
-      shell.style.setProperty("--wheel-trim-end", `${trimEnd}px`);
-      const trackHeight = Math.max(0, wheel.clientHeight - trim - trimEnd - 16);
+      const positions = centers.map((center) => (center - scrollTop) / radius);
+      // Native scrolling moves the text even when the main thread misses a frame.
+      if (trim !== lastTrim) {
+        shell.style.setProperty("--wheel-trim", `${trim}px`);
+        lastTrim = trim;
+      }
+      if (trimEnd !== lastTrimEnd) {
+        shell.style.setProperty("--wheel-trim-end", `${trimEnd}px`);
+        lastTrimEnd = trimEnd;
+      }
+      const trackHeight = Math.max(0, viewportHeight - trim - trimEnd - 16);
       const thumbHeight = Math.min(trackHeight,
-        Math.max(24, trackHeight * wheel.clientHeight / (scrollRange + wheel.clientHeight)));
-      const progress = scrollRange ? Math.min(1, Math.max(0, wheel.scrollTop / scrollRange)) : 0;
+        Math.max(24, trackHeight * viewportHeight / (scrollRange + viewportHeight)));
+      const progress = scrollRange ? Math.min(1, Math.max(0, scrollTop / scrollRange)) : 0;
       thumb.style.height = `${thumbHeight}px`;
       thumb.style.translate = `0 ${progress * (trackHeight - thumbHeight)}px`;
       bar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
@@ -99,9 +90,7 @@
 
     function settle() {
       if (pointerDown || dragOffset !== null || reducedMotion.matches) return;
-      const leadingSpace = parseFloat(wheel.style.getPropertyValue("--wheel-start")) || 0;
-      const targets = items.map((item) => Math.max(0, Math.min(scrollRange,
-        leadingSpace + item.offsetTop + item.offsetHeight / 2 - wheel.clientHeight / 2)));
+      const targets = centers.map((center) => Math.max(0, Math.min(scrollRange, center)));
       const start = wheel.scrollTop;
       const nearest = targets.reduce((best, target, index) =>
         Math.abs(target - start) < Math.abs(targets[best] - start) ? index : best, 0);
@@ -138,8 +127,7 @@
 
     function centerItem(item) {
       cancelSettle();
-      const leadingSpace = parseFloat(wheel.style.getPropertyValue("--wheel-start")) || 0;
-      wheel.scrollTop = leadingSpace + item.offsetTop + item.offsetHeight / 2 - wheel.clientHeight / 2;
+      wheel.scrollTop = centers[items.indexOf(item)];
       scheduleRender();
     }
 
@@ -147,15 +135,20 @@
       cancelSettle();
       // Preserve continuous scroll progress when the layout changes.
       const progress = scrollRange ? Math.min(1, Math.max(0, wheel.scrollTop / scrollRange)) : 0;
-      const viewportHeight = wheel.clientHeight;
-      const leadingSpace = Math.max(0, (viewportHeight - items[0].offsetHeight) / 2);
-      const trailingSpace = Math.max(0, (viewportHeight - items.at(-1).offsetHeight) / 2);
-      const contentHeight = items.at(-1).offsetTop + items.at(-1).offsetHeight;
+      viewportHeight = wheel.clientHeight;
+      const firstOffset = items[0].offsetTop;
+      const geometry = items.map((item) => ({
+        top: item.offsetTop - firstOffset,
+        height: item.offsetHeight,
+      }));
+      leadingSpace = Math.max(0, (viewportHeight - geometry[0].height) / 2);
+      trailingSpace = Math.max(0, (viewportHeight - geometry.at(-1).height) / 2);
+      centers = geometry.map((item) =>
+        leadingSpace + item.top + item.height / 2 - viewportHeight / 2);
       wheel.style.setProperty("--wheel-start", `${leadingSpace}px`);
       wheel.style.setProperty("--wheel-end", `${trailingSpace}px`);
-      // Derive the range from untransformed layout, never animated overflow.
-      spacer.style.height = `${leadingSpace + contentHeight + trailingSpace}px`;
-      scrollRange = Math.max(0, spacer.offsetHeight - viewportHeight);
+      // Content clips transformed overflow, so this is the native scroll range.
+      scrollRange = Math.max(0, wheel.scrollHeight - viewportHeight);
       wheel.scrollTop = progress * scrollRange;
       scheduleRender();
     }
