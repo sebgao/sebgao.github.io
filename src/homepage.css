@@ -66,27 +66,47 @@ a:hover {
 
 .scroll-wheel-shell {
   position: relative;
-  pointer-events: none;
-  margin-top: calc(1.5rem - var(--wheel-trim, 0px));
-  margin-bottom: calc(1.5rem - var(--wheel-trim-end, 0px));
+  margin-block: 1.5rem;
+}
+
+.scroll-wheel-viewport {
+  position: relative;
+  height: clamp(320px, 55svh, 520px);
+  overflow: hidden;
+}
+
+.scroll-wheel-stage {
+  position: relative;
+  height: 100%;
+  will-change: transform;
 }
 
 .scroll-wheel.is-enhanced {
   position: relative;
-  pointer-events: auto;
-  height: clamp(320px, 55svh, 520px);
+  height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
   overflow-anchor: none;
-  clip-path: inset(var(--wheel-trim, 0px) 0 var(--wheel-trim-end, 0px) 0);
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 16%,
-    #000 84%,
-    transparent
-  );
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-wheel-fade {
+  position: absolute;
+  inset-inline: 0;
+  height: 16%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.scroll-wheel-fade-top {
+  top: 0;
+  background: linear-gradient(to bottom, #fff, rgb(255 255 255 / 0));
+}
+
+.scroll-wheel-fade-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, #fff, rgb(255 255 255 / 0));
 }
 
 .scroll-wheel-content {
@@ -103,8 +123,8 @@ a:hover {
 .scroll-wheel-bar {
   visibility: hidden;
   position: absolute;
-  top: calc(var(--wheel-trim, 0px) + 8px);
-  bottom: calc(var(--wheel-trim-end, 0px) + 8px);
+  top: 8px;
+  bottom: 8px;
   left: -24px;
   width: 8px;
   border-radius: 4px;
@@ -131,6 +151,7 @@ a:hover {
   border-radius: 2px;
   background: #9da1a5;
   pointer-events: none;
+  will-change: transform;
 }
 
 .scroll-wheel-bar:focus-visible {
@@ -138,18 +159,90 @@ a:hover {
   outline-offset: 2px;
 }
 
-.scroll-wheel:focus-visible {
+.scroll-wheel-shell:has(.scroll-wheel:focus-visible) {
   outline: 2px solid currentColor;
   outline-offset: 4px;
+}
+
+.scroll-wheel:focus-visible {
+  outline: none;
 }
 
 .scroll-wheel.is-enhanced .scroll-item {
   scroll-margin: 0;
   transform-origin: center;
+  contain: layout style;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
 }
 
 .scroll-wheel.is-enhanced .scroll-item:focus-within {
   opacity: 1 !important;
+}
+
+/* @compiled:wheel-cylinder:start */
+@keyframes wheel-cylinder {
+  0% { opacity: 0.2800; transform: perspective(900px) rotateX(-12.000deg) scale(0.90000); }
+  7% { opacity: 0.4422; transform: perspective(900px) rotateX(-10.320deg) scale(0.92253); }
+  14% { opacity: 0.5919; transform: perspective(900px) rotateX(-8.640deg) scale(0.94331); }
+  21% { opacity: 0.7272; transform: perspective(900px) rotateX(-6.960deg) scale(0.96211); }
+  27% { opacity: 0.8297; transform: perspective(900px) rotateX(-5.520deg) scale(0.97634); }
+  32% { opacity: 0.9034; transform: perspective(900px) rotateX(-4.320deg) scale(0.98659); }
+  36% { opacity: 0.9528; transform: perspective(900px) rotateX(-3.360deg) scale(0.99344); }
+  39% { opacity: 0.9821; transform: perspective(900px) rotateX(-2.640deg) scale(0.99751); }
+  41% { opacity: 0.9962; transform: perspective(900px) rotateX(-2.160deg) scale(0.99947); }
+  42% { opacity: 1.0000; transform: perspective(900px) rotateX(-1.920deg) scale(1.00000); }
+  50% { opacity: 1.0000; transform: perspective(900px) rotateX(0.000deg) scale(1.00000); }
+  58% { opacity: 1.0000; transform: perspective(900px) rotateX(1.920deg) scale(1.00000); }
+  59% { opacity: 0.9962; transform: perspective(900px) rotateX(2.160deg) scale(0.99947); }
+  61% { opacity: 0.9821; transform: perspective(900px) rotateX(2.640deg) scale(0.99751); }
+  64% { opacity: 0.9528; transform: perspective(900px) rotateX(3.360deg) scale(0.99344); }
+  68% { opacity: 0.9034; transform: perspective(900px) rotateX(4.320deg) scale(0.98659); }
+  73% { opacity: 0.8297; transform: perspective(900px) rotateX(5.520deg) scale(0.97634); }
+  79% { opacity: 0.7272; transform: perspective(900px) rotateX(6.960deg) scale(0.96211); }
+  86% { opacity: 0.5919; transform: perspective(900px) rotateX(8.640deg) scale(0.94331); }
+  93% { opacity: 0.4422; transform: perspective(900px) rotateX(10.320deg) scale(0.92253); }
+  100% { opacity: 0.2800; transform: perspective(900px) rotateX(12.000deg) scale(0.90000); }
+}
+/* @compiled:wheel-cylinder:end */
+
+@supports (animation-timeline: view(block)) and (animation-range: entry 50% exit 50%) {
+  .scroll-wheel.is-enhanced .scroll-item {
+    animation: wheel-cylinder linear both;
+    animation-timeline: view(block);
+    animation-range: entry 50% exit 50%;
+  }
+}
+
+.scroll-wheel-shell.is-static .scroll-wheel-viewport {
+  height: auto;
+  overflow: visible;
+}
+
+.scroll-wheel-shell.is-static .scroll-wheel-stage {
+  animation: none;
+  transform: none;
+  will-change: auto;
+}
+
+.scroll-wheel-shell.is-static .scroll-wheel {
+  height: auto;
+  overflow: visible;
+}
+
+.scroll-wheel-shell.is-static .scroll-wheel-content {
+  padding-block: 0;
+}
+
+.scroll-wheel-shell.is-static .scroll-wheel-fade {
+  display: none;
+}
+
+.scroll-wheel-shell.is-static .scroll-item {
+  animation: none;
+  transform: none;
+  opacity: 1;
+  will-change: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -157,13 +250,15 @@ a:hover {
     transition: none;
   }
 
-  .scroll-wheel.is-enhanced {
-    mask-image: none;
+  .scroll-wheel-fade {
+    display: none;
   }
 
   .scroll-wheel.is-enhanced .scroll-item {
+    animation: none !important;
     transform: none !important;
     opacity: 1 !important;
+    will-change: auto;
   }
 }
 
@@ -172,9 +267,22 @@ a:hover {
     margin-block: 0;
   }
 
-  .scroll-wheel-bar {
+  .scroll-wheel-bar,
+  .scroll-wheel-fade {
     display: none;
   }
+
+  .scroll-wheel-viewport {
+    height: auto;
+    overflow: visible;
+  }
+
+  .scroll-wheel-stage {
+    animation: none !important;
+    transform: none !important;
+    height: auto;
+  }
+
   .scroll-wheel-content {
     padding: 0;
     overflow: visible;
@@ -186,11 +294,10 @@ a:hover {
     padding: 0;
     margin-top: 0;
     margin-bottom: 0;
-    clip-path: none;
-    mask-image: none;
   }
 
   .scroll-wheel.is-enhanced .scroll-item {
+    animation: none !important;
     transform: none !important;
     opacity: 1 !important;
     break-inside: avoid;
