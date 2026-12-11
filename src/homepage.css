@@ -66,12 +66,14 @@ a:hover {
 
 .scroll-wheel-shell {
   position: relative;
+  pointer-events: none;
   margin-top: calc(1.5rem - var(--wheel-trim, 0px));
   margin-bottom: calc(1.5rem - var(--wheel-trim-end, 0px));
 }
 
 .scroll-wheel.is-enhanced {
   position: relative;
+  pointer-events: auto;
   height: clamp(320px, 55svh, 520px);
   overflow-y: auto;
   overflow-x: hidden;
